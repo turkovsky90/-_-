@@ -200,8 +200,26 @@
     100% { transform: perspective(300px) rotateX(25deg) rotateY(22deg) scale(1.25); filter: invert(1); }
   }
 </style>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%234A90E2'/%3E%3Ctext x='50' y='70' font-size='60' font-weight='bold' text-anchor='middle' fill='white' font-family='Arial'%3EБ%3C/text%3E%3C/svg%3E">
-<link rel="manifest" href='data:application/json,{"name":"App","short_name":"App","start_url":".","display":"standalone","background_color":"%23ffffff","theme_color":"%234A90E2","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2750%27 fill=%27%25234A90E2%27/%3E%3Ctext x=%2750%27 y=%2770%27 font-size=%2760%27 font-weight=%27bold%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27Arial%27%3E%D0%91%3C/text%3E%3C/svg%3E","sizes":"192x192","type":"image/svg+xml"},{"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2750%27 fill=%27%25234A90E2%27/%3E%3Ctext x=%2750%27 y=%2770%27 font-size=%2760%27 font-weight=%27bold%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27Arial%27%3E%D0%91%3C/text%3E%3C/svg%3E","sizes":"512x512","type":"image/svg+xml"}]}'>
+<link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgcng9IjE1IiBmaWxsPSIjMDAwMDAwIi8+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iOCIgZmlsbD0iI0ZGRDcwMCIvPjxjaXJjbGUgY3g9IjcwIiBjeT0iMzAiIHI9IjgiIGZpbGw9IiNGRkQ3MDAiLz48Y2lyY2xlIGN4PSIzMCIgY3k9IjUwIiByPSI4IiBmaWxsPSIjRkZENzAwIi8+PGNpcmNsZSBjeD0iNzAiIGN5PSI1MCIgcj0iOCIgZmlsbD0iI0ZGRDcwMCIvPjxjaXJjbGUgY3g9IjMwIiBjeT0iNzAiIHI9IjgiIGZpbGw9IiNGRkQ3MDAiLz48Y2lyY2xlIGN4PSI3MCIgY3k9IjcwIiByPSI4IiBmaWxsPSIjRkZENzAwIi8+PC9zdmc+">
+<script>
+  const icon = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgcng9IjE1IiBmaWxsPSIjMDAwMDAwIi8+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iOCIgZmlsbD0iI0ZGRDcwMCIvPjxjaXJjbGUgY3g9IjcwIiBjeT0iMzAiIHI9IjgiIGZpbGw9IiNGRkQ3MDAiLz48Y2lyY2xlIGN4PSIzMCIgY3k9IjUwIiByPSI4IiBmaWxsPSIjRkZENzAwIi8+PGNpcmNsZSBjeD0iNzAiIGN5PSI1MCIgcj0iOCIgZmlsbD0iI0ZGRDcwMCIvPjxjaXJjbGUgY3g9IjMwIiBjeT0iNzAiIHI9IjgiIGZpbGw9IiNGRkQ3MDAiLz48Y2lyY2xlIGN4PSI3MCIgY3k9IjcwIiByPSI4IiBmaWxsPSIjRkZENzAwIi8+PC9zdmc+";
+  const manifest = {
+    name: "App",
+    short_name: "App",
+    start_url: ".",
+    display: "standalone",
+    background_color: "#000000",
+    theme_color: "#000000",
+    icons: [
+      { src: icon, sizes: "192x192", type: "image/svg+xml" },
+      { src: icon, sizes: "512x512", type: "image/svg+xml" }
+    ]
+  };
+  const link = document.createElement('link');
+  link.rel = 'manifest';
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], {type: 'application/json'}));
+  document.head.appendChild(link);
+</script>
 </head>
 <body>
 <div id="stage">
