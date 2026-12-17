@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Барабан">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Барабан</title>
+<link id="favicon-link" rel="icon" type="image/png">
+<link id="apple-icon-link" rel="apple-touch-icon">
+<link id="manifest-link" rel="manifest">
+<script>
+(function() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#050300';
+  ctx.fillRect(0, 0, 512, 512);
+
+  const glyph = [
+    "1111110",
+    "1000000",
+    "1000000",
+    "1111100",
+    "1000010",
+    "1000010",
+    "1111100"
+  ];
+  const pitch = 46;
+  const startX = (512 - 7 * pitch) / 2 + pitch / 2;
+  const startY = (512 - 7 * pitch) / 2 + pitch / 2;
+
+  for (let r = 0; r < 7; r++) {
+    for (let col = 0; col < 7; col++) {
+      const on = glyph[r][col] === '1';
+      const x = startX + col * pitch;
+      const y = startY + r * pitch;
+      if (on) {
+        const g = ctx.createRadialGradient(x, y, 2, x, y, 24);
+        g.addColorStop(0, 'rgba(255, 235, 160, 1)');
+        g.addColorStop(0.45, 'rgba(255, 165, 30, 0.95)');
+        g.addColorStop(1, 'rgba(255, 110, 0, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, 24, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fff5cc';
+        ctx.beginPath();
+        ctx.arc(x, y, 11, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(255, 140, 20, 0.12)';
+        ctx.beginPath();
+        ctx.arc(x, y, 10, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  const iconUrl = c.toDataURL('image/png');
+  document.getElementById('favicon-link').href = iconUrl;
+  document.getElementById('apple-icon-link').href = iconUrl;
+
+  const manifest = {
+    name: "Музыкальный барабан",
+    short_name: "Барабан",
+    start_url: location.href,
+    display: "standalone",
+    background_color: "#000000",
+    theme_color: "#000000",
+    icons: [
+      { src: iconUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" },
+      { src: iconUrl, sizes: "192x192", type: "image/png", purpose: "any maskable" }
+    ]
+  };
+  const mBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+  document.getElementById('manifest-link').href = URL.createObjectURL(mBlob);
+
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    const swCode = `
+      const CACHE = 'drum-pwa-v1';
+      self.addEventListener('install', e => {
+        self.skipWaiting();
+        e.waitUntil(caches.open(CACHE).then(c => c.add(self.registration.scope)).catch(() => {}));
+      });
+      self.addEventListener('activate', e => {
+        e.waitUntil(self.clients.claim());
+      });
+      self.addEventListener('fetch', e => {
+        if (e.request.method !== 'GET') return;
+        e.respondWith(
+          caches.match(e.request).then(cached => cached || fetch(e.request).then(resp => {
+            if (resp && resp.status === 200 && resp.type === 'basic') {
+              const copy = resp.clone();
+              caches.open(CACHE).then(c => c.put(e.request, copy));
+            }
+            return resp;
+          }).catch(() => cached))
+        );
+      });
+    `;
+    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+  }
+})();
+</script>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #000000;
+    overflow: hidden;
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+  #matrix-bg {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+  #matrix-bg.active {
+    opacity: 1;
+  }
+  .stage {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 920px;
+    z-index: 2;
+  }
+  .wheel {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+  .face {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .face.hidden-init {
+    opacity: 0 !important;
+  }
+  .face canvas {
+    display: block;
+  }
+  .vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    background: linear-gradient(
+      to bottom,
+      #000000 0%,
+      #000000 18%,
+      rgba(0, 0, 0, 0.92) 28%,
+      rgba(0, 0, 0, 0.38) 39%,
+      rgba(0, 0, 0, 0) 47%,
+      rgba(0, 0, 0, 0) 53%,
+      rgba(0, 0, 0, 0.38) 61%,
+      rgba(0, 0, 0, 0.92) 72%,
+      #000000 82%,
+      #000000 100%
+    );
+  }
+  .pulse {
+    animation: lampPulse 2.4s ease-in-out infinite;
+  }
+  @keyframes lampPulse {
+    0%, 100% { filter: brightness(0.85); }
+    50% { filter: brightness(1.22); }
+  }
+  body.warp-0 .stage { animation: warp0 0.14s infinite steps(2); }
+  body.warp-1 .stage { animation: warp1 0.19s infinite ease-in-out; }
+  body.warp-2 .stage { animation: warp2 0.11s infinite linear; }
+  body.warp-3 .stage { animation: warp3 0.22s infinite steps(3); }
+  body.warp-4 .stage { animation: warp4 0.16s infinite ease-in-out; }
+
+  @keyframes warp0 {
+    0% { transform: translate(-14px, 9px) skewX(14deg) scale(1.08); filter: hue-rotate(40deg) contrast(1.8); }
+    50% { transform: translate(16px, -11px) skewX(-16deg) scale(0.94); filter: invert(0.15) contrast(2.1); }
+  }
+  @keyframes warp1 {
+    0% { transform: rotate(-6deg) scale(1.16, 0.86) translateY(-10px); filter: saturate(2.5); }
+    50% { transform: rotate(7deg) scale(0.84, 1.18) translateY(12px); filter: hue-rotate(-55deg) brightness(1.4); }
+  }
+  @keyframes warp2 {
+    0% { transform: translate(18px, 14px) rotate(4deg); }
+    25% { transform: translate(-20px, -12px) rotate(-5deg); }
+    50% { transform: translate(12px, -18px) scale(1.12); }
+    75% { transform: translate(-15px, 16px) scale(0.9); }
+  }
+  @keyframes warp3 {
+    0% { transform: skewY(12deg) scaleX(1.22) translateX(-12px); filter: contrast(2.2); }
+    33% { transform: skewY(-14deg) scaleX(0.82) translateX(15px); filter: invert(0.2); }
+    66% { transform: skewX(18deg) scaleY(1.15); }
+  }
+  @keyframes warp4 {
+    0% { transform: perspective(360px) rotateY(22deg) rotateX(-12deg) scale(1.1); }
+    50% { transform: perspective(360px) rotateY(-24deg) rotateX(14deg) scale(0.92); filter: hue-rotate(90deg) contrast(1.7); }
+  }
+</style>
+</head>
+<body>
+<canvas id="matrix-bg"></canvas>
+<div class="stage">
+  <div class="wheel" id="wheel"></div>
+</div>
+<div class="vignette"></div>
+
+<script>
+const ITEMS = [
+  "ДИПИШМОТ",
+  "ПШБ",
+  "КИМ/АХА",
+  "ПЛАЗМА/ЭЙФЕЛЬ",
+  "СКУДА/КАМУФЛЯШ",
+  "БОЛЕНЫ",
+  "КУПЛЯЙЦЕ",
+  "ДЮРАН/☦️ ПОП 90'–00'",
+  "ХМ 80'/☦️ РОСК",
+  "ЭСТРАДА",
+  "ПИЗДЕЦ"
+];
+
+const MATRIX_PHRASES = [
+  "ТЮК-ТЮК, НЕО",
+  "ЛОЖКИ НЕТ",
+  "СЛЕДУЙ ЗА КРОЛИКОМ",
+  "ПРОСНИСЬ, НЕО",
+  "СИНЮЮ ИЛИ КРАСНУЮ?",
+  "ТЫ УВЯЗ В МАТРИЦЕ",
+  "МАТРИЦА ИМЕЕТ ТЕБЯ",
+  "ДОБРО ПОЖАЛОВАТЬ В ПУСТЫНЮ РЕАЛЬНОСТИ",
+  "СБОЙ В МАТРИЦЕ",
+  "ОНИ УЖЕ ЗДЕСЬ",
+  "НЕ ДУМАЙ, ЧТО ТЫ ЗНАЕШЬ — ЗНАЙ, ЧТО ТЫ ЗНАЕШЬ",
+  "ВЫХОДА НЕТ",
+  "КРОЛИЧЬЯ НОРА ГЛУБЖЕ",
+  "ПЕРЕЗАГРУЗКА СИСТЕМЫ",
+  "АГЕНТ СМИТ РЯДОМ"
+];
+
+const GLYPHS = {
+  'А': ["0011100","0100010","1000001","1000001","1111111","1000001","1000001"],
+  'Б': ["1111110","1000000","1000000","1111100","1000010","1000010","1111100"],
+  'В': ["1111100","1000010","1000010","1111100","1000010","1000010","1111100"],
+  'Г': ["1111111","1000000","1000000","1000000","1000000","1000000","1000000"],
+  'Д': ["0011110","0010010","0010010","0100010","0100010","1111111","1000001"],
+  'Е': ["1111111","1000000","1000000","1111100","1000000","1000000","1111111"],
+  'Ё': ["1010101","0000000","1111111","1000000","1111100","1000000","1111111"],
+  'Ж': ["1001001","1001001","0101010","0011100","0101010","1001001","1001001"],
+  'З': ["0111100","1000010","0000010","0011100","0000010","1000010","0111100"],
+  'И': ["1000001","1000011","1000101","1001001","1010001","1100001","1000001"],
+  'Й': ["0111110","0000000","1000001","1000101","1001001","1010001","1000001"],
+  'К': ["1000010","1000100","1001000","1110000","1001000","1000100","1000010"],
+  'Л': ["0011111","0010001","0010001","0100001","0100001","0100001","1000001"],
+  'М': ["1000001","1100011","1010101","1001001","1000001","1000001","1000001"],
+  'Н': ["1000001","1000001","1000001","1111111","1000001","1000001","1000001"],
+  'О': ["0111110","1000001","1000001","1000001","1000001","1000001","0111110"],
+  'П': ["1111111","1000001","1000001","1000001","1000001","1000001","1000001"],
+  'Р': ["1111100","1000010","1000010","1111100","1000000","1000000","1000000"],
+  'С': ["0111110","1000001","1000000","1000000","1000000","1000001","0111110"],
+  'Т': ["1111111","0001000","0001000","0001000","0001000","0001000","0001000"],
+  'У': ["1000001","1000001","0100010","0011100","0001000","0010000","0100000"],
+  'Ф': ["0011100","0101010","1001001","1001001","0101010","0011100","0001000"],
+  'Х': ["1000001","0100010","0010100","0001000","0010100","0100010","1000001"],
+  'Ц': ["1000010","1000010","1000010","1000010","1000010","1111111","0000001"],
+  'Ч': ["1000001","1000001","1000001","0111111","0000001","0000001","0000001"],
+  'Ш': ["1001001","1001001","1001001","1001001","1001001","1001001","1111111"],
+  'Щ': ["1001001","1001001","1001001","1001001","1001001","1111111","0000001"],
+  'Ъ': ["1100000","0100000","0100000","0111100","0100010","0100010","0111100"],
+  'Ы': ["1000001","1000001","1000001","1111001","1000101","1000101","1111001"],
+  'Ь': ["1000000","1000000","1000000","1111100","1000010","1000010","1111100"],
+  'Э': ["0111100","1000010","0000010","0011110","0000010","1000010","0111100"],
+  'Ю': ["1001110","1010001","1010001","1110001","1010001","1010001","1001110"],
+  'Я': ["0111111","1000001","1000001","0111111","0010001","0100001","1000001"],
+  '0': ["0111110","1000011","1000101","1001001","1010001","1100001","0111110"],
+  '2': ["0111100","1000010","0000010","0011100","0100000","1000000","1111110"],
+  '8': ["0111100","1000010","1000010","0111100","1000010","1000010","0111100"],
+  '9': ["0111100","1000010","1000010","0111110","0000010","1000010","0111100"],
+  '/': ["0000001","0000010","0000100","0001000","0010000","0100000","1000000"],
+  '-': ["0000000","0000000","0000000","0111110","0000000","0000000","0000000"],
+  '–': ["0000000","0000000","0000000","0111110","0000000","0000000","0000000"],
+  '—': ["0000000","0000000","0000000","1111111","0000000","0000000","0000000"],
+  "'": ["0001000","0001000","0001000","0000000","0000000","0000000","0000000"],
+  ',': ["0000000","0000000","0000000","0000000","0001000","0001000","0010000"],
+  '?': ["0111100","1000010","0000010","0001100","0001000","0000000","0001000"],
+  '☦': ["0011100","0001000","1111111","0001000","0001000","0011110","0001000"],
+  ' ': ["0000000","0000000","0000000","0000000","0000000","0000000","0000000"],
+  '👽0': ["0011100","0100010","1010101","1001001","0100010","0010100","0100010"],
+  '👽1': ["1000001","0111110","0001000","0111110","0001000","0111110","1000001"],
+  '👽2': ["0001000","0010100","0100010","1001001","0100010","0010100","0001000"],
+  '👽3': ["1110111","1000001","0011100","0010100","0011100","1000001","1110111"],
+  '👽4': ["0101010","1010101","0001000","1110111","0001000","1010101","0101010"],
+  '👽5': ["0011100","0101010","1001001","1111111","0001000","0010100","0100010"],
+  '👽6': ["1100011","0011100","0100010","0101010","0100010","0011100","1100011"],
+  '👽7': ["0001000","0111110","1001001","0001000","1001001","0111110","0001000"]
+};
+
+const PALETTES = {
+  warm: {
+    core: '#fff7d6',
+    mid: 'rgba(255, 175, 45, 0.96)',
+    glow: 'rgba(255, 120, 10, 0.42)',
+    off: 'rgba(255, 140, 20, 0.08)'
+  },
+  crit: {
+    core: '#ffe0e0',
+    mid: 'rgba(255, 48, 36, 0.98)',
+    glow: 'rgba(255, 20, 10, 0.5)',
+    off: 'rgba(255, 40, 20, 0.09)'
+  },
+  dream: {
+    core: '#e8f7ff',
+    mid: 'rgba(130, 165, 255, 0.96)',
+    glow: 'rgba(115, 75, 255, 0.48)',
+    off: 'rgba(120, 140, 255, 0.09)'
+  },
+  matrix: {
+    core: '#e6ffea',
+    mid: 'rgba(35, 245, 95, 0.98)',
+    glow: 'rgba(0, 210, 65, 0.48)',
+    off: 'rgba(0, 220, 70, 0.09)'
+  }
+};
+
+const roll = Math.random();
+let startMode = 'normal';
+let startLabel = 'ВРАЩАЙТЕ';
+let isAlienMode = false;
+
+if (roll < 0.05) {
+  startMode = 'dream';
+  isAlienMode = true;
+  const len = 6 + Math.floor(Math.random() * 3);
+  startLabel = Array.from({ length: len }, () => '👽' + Math.floor(Math.random() * 8)).join('');
+} else if (roll < 0.10) {
+  startMode = 'matrix';
+  startLabel = MATRIX_PHRASES[Math.floor(Math.random() * MATRIX_PHRASES.length)];
+} else {
+  const normalPool = ['ВРАЩАЙТЕ', 'ВЕРТИТЕ', 'КРУТИТЕ'];
+  const r2 = Math.random();
+  if (r2 < 1 / 30) {
+    startLabel = 'СОСАЛ?';
+  } else if (r2 < 1 / 30 + 1 / 15) {
+    startLabel = 'БУДЕШЬ?';
+  } else {
+    startLabel = normalPool[Math.floor(Math.random() * normalPool.length)];
+  }
+}
+
+const matrixCanvas = document.getElementById('matrix-bg');
+let matrixAnimId = null;
+
+function startMatrixRain() {
+  matrixCanvas.classList.add('active');
+  const mctx = matrixCanvas.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let w = window.innerWidth;
+  let h = window.innerHeight;
+  matrixCanvas.width = w * dpr;
+  matrixCanvas.height = h * dpr;
+  mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const fontSize = 15;
+  const cols = Math.floor(w / fontSize);
+  const drops = Array.from({ length: cols }, () => Math.random() * -40);
+  const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$+-*/=%#&';
+  let lastTime = 0;
+
+  function drawRain(ts) {
+    if (!matrixCanvas.classList.contains('active')) return;
+    if (ts - lastTime > 48) {
+      lastTime = ts;
+      mctx.fillStyle = 'rgba(0, 0, 0, 0.09)';
+      mctx.fillRect(0, 0, w, h);
+      mctx.font = fontSize + 'px monospace';
+      for (let i = 0; i < drops.length; i++) {
+        const ch = chars[Math.floor(Math.random() * chars.length)];
+        const x = i * fontSize;
+        const y = drops[i] * fontSize;
+        mctx.fillStyle = Math.random() > 0.85 ? '#b8ffc9' : 'rgba(20, 215, 75, 0.72)';
+        mctx.fillText(ch, x, y);
+        if (y > h && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+      }
+    }
+    matrixAnimId = requestAnimationFrame(drawRain);
+  }
+  matrixAnimId = requestAnimationFrame(drawRain);
+}
+
+function stopMatrixRain() {
+  matrixCanvas.classList.remove('active');
+  if (matrixAnimId) cancelAnimationFrame(matrixAnimId);
+}
+
+if (startMode === 'matrix') {
+  startMatrixRain();
+}
+
+function tokenize(str) {
+  const clean = str.replace(/️/g, '');
+  const tokens = [];
+  for (let i = 0; i < clean.length; i++) {
+    if (clean[i] === '👽' && i + 1 < clean.length) {
+      tokens.push('👽' + clean[i + 1]);
+      i++;
+    } else {
+      tokens.push(clean[i]);
+    }
+  }
+  return tokens;
+}
+
+function splitLines(text) {
+  const MAX_LINE_TOKENS = 11;
+  const rawTokens = tokenize(text);
+  if (rawTokens.length <= MAX_LINE_TOKENS) return [rawTokens];
+
+  const slashIdx = rawTokens.indexOf('/');
+  if (slashIdx > 0 && slashIdx < rawTokens.length - 1) {
+    const left = rawTokens.slice(0, slashIdx + 1);
+    const rightRaw = rawTokens.slice(slashIdx + 1);
+    const right = rightRaw[0] === ' ' ? rightRaw.slice(1) : rightRaw;
+    if (left.length <= MAX_LINE_TOKENS && right.length <= MAX_LINE_TOKENS) {
+      return [left, right];
+    }
+  }
+
+  const words = text.replace(/️/g, '').split(' ');
+  const lines = [];
+  let current = [];
+
+  for (const w of words) {
+    const wTokens = tokenize(w);
+    if (current.length === 0) {
+      if (wTokens.length <= MAX_LINE_TOKENS) {
+        current = wTokens;
+      } else {
+        for (let i = 0; i < wTokens.length; i += MAX_LINE_TOKENS) {
+          lines.push(wTokens.slice(i, i + MAX_LINE_TOKENS));
+        }
+      }
+    } else if (current.length + 1 + wTokens.length <= MAX_LINE_TOKENS) {
+      current.push(' ', ...wTokens);
+    } else {
+      lines.push(current);
+      if (wTokens.length <= MAX_LINE_TOKENS) {
+        current = wTokens;
+      } else {
+        for (let i = 0; i < wTokens.length; i += MAX_LINE_TOKENS) {
+          lines.push(wTokens.slice(i, i + MAX_LINE_TOKENS));
+        }
+        current = [];
+      }
+    }
+  }
+  if (current.length > 0) lines.push(current);
+  return lines;
+}
+
+function cipherLines(lines) {
+  return lines.map(line =>
+    line.map(tok => tok === ' ' ? ' ' : '👽' + Math.floor(Math.random() * 8))
+  );
+}
+
+const FART_URLS = [
+  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@master/Sounds/fart1.mp3",
+  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@master/Sounds/fart2.mp3",
+  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@master/Sounds/fart3.mp3",
+  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@master/Sounds/fart4.mp3",
+  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@master/Sounds/fart5.mp3",
+  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@master/Sounds/fart6.mp3",
+  "https://archive.org/download/fart-with-reverb/fart-with-reverb.mp3"
+];
+
+const SCREAM_URLS = [
+  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@master/Sounds/scream1.mp3",
+  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@master/Sounds/scream2.mp3"
+];
+
+const fartAudios = FART_URLS.map(url => {
+  const a = new Audio(url);
+  a.preload = "auto";
+  a.crossOrigin = "anonymous";
+  return a;
+});
+
+const screamAudios = SCREAM_URLS.map(url => {
+  const a = new Audio(url);
+  a.preload = "auto";
+  a.crossOrigin = "anonymous";
+  return a;
+});
+
+let audioCtx = null;
+
+function ensureAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function playTick() {
+  ensureAudio();
+  const now = audioCtx.currentTime;
+
+  const osc1 = audioCtx.createOscillator();
+  const osc2 = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  osc1.type = 'triangle';
+  osc1.frequency.setValueAtTime(1650, now);
+  osc1.frequency.exponentialRampToValueAtTime(520, now + 0.026);
+
+  osc2.type = 'sine';
+  osc2.frequency.setValueAtTime(3400, now);
+  osc2.frequency.exponentialRampToValueAtTime(980, now + 0.02);
+
+  gain.gain.setValueAtTime(0.18, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.026);
+
+  osc1.connect(gain);
+  osc2.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc1.start(now);
+  osc2.start(now);
+  osc1.stop(now + 0.028);
+  osc2.stop(now + 0.028);
+}
+
+let lastFartIdx = -1;
+function playRealFart() {
+  let idx;
+  do {
+    idx = Math.floor(Math.random() * fartAudios.length);
+  } while (idx === lastFartIdx && fartAudios.length > 1);
+  lastFartIdx = idx;
+
+  const audio = fartAudios[idx];
+  audio.currentTime = 0;
+  audio.volume = 1.0;
+  audio.play().catch(() => {});
+}
+
+function playRealScream() {
+  const idx = Math.floor(Math.random() * screamAudios.length);
+  const audio = screamAudios[idx];
+  audio.currentTime = 0;
+  audio.volume = 1.0;
+  audio.play().catch(() => {});
+}
+
+const wheel = document.getElementById('wheel');
+const COUNT = ITEMS.length;
+const STEP = 360 / COUNT;
+const RADIUS = 250;
+
+let PITCH = 4.2;
+let DOT_R = 1.5;
+let CHAR_STEP = 8;
+let LINE_STEP = 10;
+
+function recalcMetrics() {
+  const w = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0, 320);
+  const availWidth = w - 32;
+  PITCH = Math.max(2.6, Math.min(4.8, availWidth / 87));
+  DOT_R = PITCH * 0.35;
+}
+
+recalcMetrics();
+
+function renderLedCanvas(canvas, lines, mode) {
+  const pal = PALETTES[mode] || PALETTES.warm;
+  const maxCols = Math.max(...lines.map(l => l.length * CHAR_STEP - 1));
+  const totalRows = lines.length * LINE_STEP - 3;
+
+  const pad = PITCH * 2.2;
+  const width = Math.ceil(maxCols * PITCH + pad * 2);
+  const height = Math.ceil(totalRows * PITCH + pad * 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  canvas.style.width = width + 'px';
+  canvas.style.height = height + 'px';
+
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, width, height);
+
+  lines.forEach((tokens, lineIdx) => {
+    const lineCols = tokens.length * CHAR_STEP - 1;
+    const offsetX = pad + ((maxCols - lineCols) * PITCH) / 2 + PITCH / 2;
+    const offsetY = pad + lineIdx * LINE_STEP * PITCH + PITCH / 2;
+
+    tokens.forEach((tok, charIdx) => {
+      const glyph = GLYPHS[tok] || GLYPHS[' '];
+      const baseX = offsetX + charIdx * CHAR_STEP * PITCH;
+
+      for (let r = 0; r < 7; r++) {
+        for (let c = 0; c < 7; c++) {
+          const x = baseX + c * PITCH;
+          const y = offsetY + r * PITCH;
+          const on = glyph[r][c] === '1';
+
+          if (on) {
+            const grad = ctx.createRadialGradient(x, y, DOT_R * 0.2, x, y, DOT_R * 2.5);
+            grad.addColorStop(0, pal.core);
+            grad.addColorStop(0.45, pal.mid);
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(x, y, DOT_R * 2.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = pal.core;
+            ctx.beginPath();
+            ctx.arc(x, y, DOT_R, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = pal.off;
+            ctx.beginPath();
+            ctx.arc(x, y, DOT_R * 0.82, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+    });
+  });
+}
+
+const faces = ITEMS.map((text, i) => {
+  const el = document.createElement('div');
+  el.className = 'face' + (i !== 0 ? ' hidden-init' : ' pulse');
+  const canvas = document.createElement('canvas');
+  el.appendChild(canvas);
+  el.style.transform = `translate(-50%, -50%) rotateX(${-i * STEP}deg) translateZ(${RADIUS}px)`;
+  wheel.appendChild(el);
+  return { el, canvas, index: i, realLines: splitLines(text), alienLines: cipherLines(splitLines(text)) };
+});
+
+function drawAllFaces(initial) {
+  recalcMetrics();
+  faces.forEach((f, i) => {
+    const isCrit = f.index === COUNT - 1;
+    if (initial && i === 0) {
+      renderLedCanvas(f.canvas, splitLines(startLabel), startMode);
+    } else if (isAlienMode) {
+      renderLedCanvas(f.canvas, f.alienLines, isCrit ? 'crit' : 'dream');
+    } else {
+      renderLedCanvas(f.canvas, f.realLines, isCrit ? 'crit' : 'warm');
+    }
+  });
+}
+
+drawAllFaces(true);
+
+let started = false;
+let spinning = false;
+let currentAngle = 0;
+let replacedStart = false;
+let decodeTimers = [];
+
+function clearDecodeTimers() {
+  decodeTimers.forEach(id => clearTimeout(id));
+  decodeTimers = [];
+}
+
+function reencryptAllFaces() {
+  clearDecodeTimers();
+  faces.forEach(f => {
+    f.alienLines = cipherLines(f.realLines);
+    const isCrit = f.index === COUNT - 1;
+    renderLedCanvas(f.canvas, f.alienLines, isCrit ? 'crit' : 'dream');
+  });
+}
+
+function decodeFaceGradually(face) {
+  clearDecodeTimers();
+  const isCrit = face.index === COUNT - 1;
+  const mode = isCrit ? 'crit' : 'dream';
+  const current = face.alienLines.map(row => [...row]);
+  const coords = [];
+
+  face.realLines.forEach((row, r) => {
+    row.forEach((tok, c) => {
+      if (tok !== ' ') coords.push([r, c]);
+    });
+  });
+
+  for (let i = coords.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [coords[i], coords[j]] = [coords[j], coords[i]];
+  }
+
+  coords.forEach(([r, c], stepIdx) => {
+    const id = setTimeout(() => {
+      current[r][c] = face.realLines[r][c];
+      renderLedCanvas(face.canvas, current, mode);
+    }, stepIdx * 42);
+    decodeTimers.push(id);
+  });
+}
+
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    drawAllFaces(!started);
+  }, 120);
+});
+
+setTimeout(() => {
+  if (!started) drawAllFaces(true);
+}, 250);
+
+function clearWarp() {
+  document.body.className = '';
+}
+
+function triggerCrit(face) {
+  const mode = Math.floor(Math.random() * 5);
+  document.body.className = 'warp-' + mode;
+  if (isAlienMode && face) {
+    decodeFaceGradually(face);
+  }
+  playRealScream();
+  setTimeout(clearWarp, 2600);
+}
+
+function spin() {
+  if (spinning) return;
+  spinning = true;
+  clearWarp();
+
+  if (!started) {
+    started = true;
+    if (startMode === 'matrix') stopMatrixRain();
+    faces[0].el.classList.remove('pulse');
+    faces.forEach(f => f.el.classList.remove('hidden-init'));
+  } else if (isAlienMode) {
+    reencryptAllFaces();
+  }
+
+  fartAudios.forEach(a => { a.pause(); a.currentTime = 0; });
+  screamAudios.forEach(a => { a.pause(); a.currentTime = 0; });
+
+  const targetIndex = Math.floor(Math.random() * COUNT);
+  const extraTurns = 6 + Math.floor(Math.random() * 4);
+  const currentMod = ((currentAngle % 360) + 360) % 360;
+  const targetMod = targetIndex * STEP;
+  let delta = targetMod - currentMod;
+  if (delta <= 0) delta += 360;
+
+  const startAngle = currentAngle;
+  const endAngle = startAngle + extraTurns * 360 + delta;
+  const duration = 3900 + Math.random() * 700;
+  const startTime = performance.now();
+  let lastStepCount = Math.floor(startAngle / STEP);
+
+  function frame(now) {
+    const t = Math.min(1, (now - startTime) / duration);
+    const ease = 1 - Math.pow(1 - t, 3.6);
+    currentAngle = startAngle + (endAngle - startAngle) * ease;
+
+    wheel.style.transform = `rotateX(${currentAngle}deg)`;
+
+    if (!replacedStart && currentAngle - startAngle > 105) {
+      replacedStart = true;
+      if (isAlienMode) {
+        renderLedCanvas(faces[0].canvas, faces[0].alienLines, 'dream');
+      } else {
+        renderLedCanvas(faces[0].canvas, faces[0].realLines, 'warm');
+      }
+    }
+
+    const stepCount = Math.floor(currentAngle / STEP);
+    if (stepCount !== lastStepCount) {
+      lastStepCount = stepCount;
+      playTick();
+    }
+
+    if (t < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      currentAngle = endAngle;
+      wheel.style.transform = `rotateX(${currentAngle}deg)`;
+      spinning = false;
+
+      if (targetIndex === COUNT - 1) {
+        triggerCrit(faces[targetIndex]);
+      } else {
+        if (isAlienMode) {
+          decodeFaceGradually(faces[targetIndex]);
+        }
+        playRealFart();
+      }
+    }
+  }
+
+  requestAnimationFrame(frame);
+}
+
+document.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  spin();
+}, { passive: false });
+</script>
+</body>
+</html>
