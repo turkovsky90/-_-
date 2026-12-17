@@ -2,113 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#000000">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Барабан">
-<meta name="mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Барабан</title>
-<link id="favicon-link" rel="icon" type="image/png">
-<link id="apple-icon-link" rel="apple-touch-icon">
-<link id="manifest-link" rel="manifest">
-<script>
-(function() {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 512;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#050300';
-  ctx.fillRect(0, 0, 512, 512);
-
-  const glyph = [
-    "1111110",
-    "1000000",
-    "1000000",
-    "1111100",
-    "1000010",
-    "1000010",
-    "1111100"
-  ];
-  const pitch = 46;
-  const startX = (512 - 7 * pitch) / 2 + pitch / 2;
-  const startY = (512 - 7 * pitch) / 2 + pitch / 2;
-
-  for (let r = 0; r < 7; r++) {
-    for (let col = 0; col < 7; col++) {
-      const on = glyph[r][col] === '1';
-      const x = startX + col * pitch;
-      const y = startY + r * pitch;
-      if (on) {
-        const g = ctx.createRadialGradient(x, y, 2, x, y, 24);
-        g.addColorStop(0, 'rgba(255, 235, 160, 1)');
-        g.addColorStop(0.45, 'rgba(255, 165, 30, 0.95)');
-        g.addColorStop(1, 'rgba(255, 110, 0, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(x, y, 24, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#fff5cc';
-        ctx.beginPath();
-        ctx.arc(x, y, 11, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.fillStyle = 'rgba(255, 140, 20, 0.12)';
-        ctx.beginPath();
-        ctx.arc(x, y, 10, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  }
-
-  const iconUrl = c.toDataURL('image/png');
-  document.getElementById('favicon-link').href = iconUrl;
-  document.getElementById('apple-icon-link').href = iconUrl;
-
-  const manifest = {
-    name: "Музыкальный барабан",
-    short_name: "Барабан",
-    start_url: location.href,
-    display: "standalone",
-    background_color: "#000000",
-    theme_color: "#000000",
-    icons: [
-      { src: iconUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" },
-      { src: iconUrl, sizes: "192x192", type: "image/png", purpose: "any maskable" }
-    ]
-  };
-  const mBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-  document.getElementById('manifest-link').href = URL.createObjectURL(mBlob);
-
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    const swCode = `
-      const CACHE = 'drum-pwa-v1';
-      self.addEventListener('install', e => {
-        self.skipWaiting();
-        e.waitUntil(caches.open(CACHE).then(c => c.add(self.registration.scope)).catch(() => {}));
-      });
-      self.addEventListener('activate', e => {
-        e.waitUntil(self.clients.claim());
-      });
-      self.addEventListener('fetch', e => {
-        if (e.request.method !== 'GET') return;
-        e.respondWith(
-          caches.match(e.request).then(cached => cached || fetch(e.request).then(resp => {
-            if (resp && resp.status === 200 && resp.type === 'basic') {
-              const copy = resp.clone();
-              caches.open(CACHE).then(c => c.put(e.request, copy));
-            }
-            return resp;
-          }).catch(() => cached))
-        );
-      });
-    `;
-    const swBlob = new Blob([swCode], { type: 'application/javascript' });
-    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
-  }
-})();
-</script>
 <style>
   * {
     box-sizing: border-box;
@@ -121,122 +16,199 @@
   html, body {
     width: 100%;
     height: 100%;
-    background: #000000;
+    background: #000;
+    color: #ff9d3b;
     overflow: hidden;
     touch-action: manipulation;
-    cursor: pointer;
   }
-  #matrix-bg {
+  #stage {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 50%, #140801 0%, #050200 45%, #000 80%);
+  }
+  #stage.dream-mode {
+    background: radial-gradient(circle at 50% 50%, #160426 0%, #070112 45%, #000 80%);
+  }
+  #stage.matrix-mode {
+    background: radial-gradient(circle at 50% 50%, #021a08 0%, #010a03 45%, #000 80%);
+  }
+  #matrix-rain {
     position: fixed;
     inset: 0;
     width: 100%;
     height: 100%;
     pointer-events: none;
     z-index: 1;
-    opacity: 0;
-    transition: opacity 0.6s ease;
+    display: none;
   }
-  #matrix-bg.active {
-    opacity: 1;
+  #stage.matrix-mode #matrix-rain {
+    display: block;
   }
-  .stage {
-    position: fixed;
-    inset: 0;
+  .scene {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 100%;
+    height: 360px;
+    perspective: 920px;
     display: flex;
     align-items: center;
     justify-content: center;
-    perspective: 920px;
     z-index: 2;
   }
-  .wheel {
+  .drum {
     position: relative;
     width: 100%;
-    height: 100%;
+    height: 112px;
     transform-style: preserve-3d;
     will-change: transform;
   }
   .face {
     position: absolute;
-    left: 50%;
-    top: 50%;
-    transform-style: preserve-3d;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
+    inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    pointer-events: none;
-    transition: opacity 0.35s ease;
-  }
-  .face.hidden-init {
-    opacity: 0 !important;
+    padding: 0 12px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
   }
   .face canvas {
     display: block;
+    filter: drop-shadow(0 0 10px rgba(255, 175, 50, 1)) drop-shadow(0 0 28px rgba(255, 115, 0, 0.85));
   }
-  .vignette {
+  .face.dream canvas {
+    filter: drop-shadow(0 0 11px rgba(175, 120, 255, 1)) drop-shadow(0 0 30px rgba(80, 220, 255, 0.85));
+  }
+  .face.matrix canvas {
+    filter: drop-shadow(0 0 11px rgba(40, 255, 110, 1)) drop-shadow(0 0 30px rgba(0, 200, 70, 0.85));
+  }
+  .face.danger canvas {
+    filter: drop-shadow(0 0 12px rgba(255, 50, 15, 1)) drop-shadow(0 0 32px rgba(255, 10, 0, 0.9));
+  }
+  .face.initial-glow canvas {
+    animation: boardPulse 2.6s ease-in-out infinite;
+  }
+  .face.initial-glow.dream canvas {
+    animation: dreamPulse 3.1s ease-in-out infinite;
+  }
+  .face.initial-glow.matrix canvas {
+    animation: matrixPulse 2.4s ease-in-out infinite;
+  }
+  @keyframes boardPulse {
+    0%, 100% {
+      opacity: 0.88;
+      filter: drop-shadow(0 0 8px rgba(255, 155, 30, 0.78));
+    }
+    50% {
+      opacity: 1;
+      filter: drop-shadow(0 0 16px rgba(255, 200, 80, 1)) drop-shadow(0 0 36px rgba(255, 120, 0, 0.95));
+    }
+  }
+  @keyframes dreamPulse {
+    0%, 100% {
+      opacity: 0.85;
+      filter: drop-shadow(0 0 9px rgba(155, 95, 255, 0.85)) drop-shadow(0 0 24px rgba(55, 210, 255, 0.6));
+    }
+    50% {
+      opacity: 1;
+      filter: drop-shadow(0 0 18px rgba(205, 150, 255, 1)) drop-shadow(0 0 38px rgba(90, 240, 255, 0.95));
+    }
+  }
+  @keyframes matrixPulse {
+    0%, 100% {
+      opacity: 0.86;
+      filter: drop-shadow(0 0 9px rgba(30, 240, 100, 0.8)) drop-shadow(0 0 22px rgba(0, 180, 60, 0.6));
+    }
+    50% {
+      opacity: 1;
+      filter: drop-shadow(0 0 18px rgba(110, 255, 160, 1)) drop-shadow(0 0 38px rgba(0, 230, 90, 0.95));
+    }
+  }
+  .fade-mask {
     position: fixed;
     inset: 0;
     pointer-events: none;
-    z-index: 5;
+    z-index: 10;
     background: linear-gradient(
       to bottom,
-      #000000 0%,
-      #000000 18%,
-      rgba(0, 0, 0, 0.92) 28%,
-      rgba(0, 0, 0, 0.38) 39%,
-      rgba(0, 0, 0, 0) 47%,
-      rgba(0, 0, 0, 0) 53%,
-      rgba(0, 0, 0, 0.38) 61%,
-      rgba(0, 0, 0, 0.92) 72%,
-      #000000 82%,
-      #000000 100%
+      #000 0%,
+      #000 24%,
+      rgba(0, 0, 0, 0.88) 36%,
+      rgba(0, 0, 0, 0) 50%,
+      rgba(0, 0, 0, 0.88) 64%,
+      #000 76%,
+      #000 100%
     );
   }
-  .pulse {
-    animation: lampPulse 2.4s ease-in-out infinite;
-  }
-  @keyframes lampPulse {
-    0%, 100% { filter: brightness(0.85); }
-    50% { filter: brightness(1.22); }
-  }
-  body.warp-0 .stage { animation: warp0 0.14s infinite steps(2); }
-  body.warp-1 .stage { animation: warp1 0.19s infinite ease-in-out; }
-  body.warp-2 .stage { animation: warp2 0.11s infinite linear; }
-  body.warp-3 .stage { animation: warp3 0.22s infinite steps(3); }
-  body.warp-4 .stage { animation: warp4 0.16s infinite ease-in-out; }
 
-  @keyframes warp0 {
-    0% { transform: translate(-14px, 9px) skewX(14deg) scale(1.08); filter: hue-rotate(40deg) contrast(1.8); }
-    50% { transform: translate(16px, -11px) skewX(-16deg) scale(0.94); filter: invert(0.15) contrast(2.1); }
+  #stage.chaos-0 {
+    animation: chaos0 0.1s infinite linear;
+    background: #240400;
   }
-  @keyframes warp1 {
-    0% { transform: rotate(-6deg) scale(1.16, 0.86) translateY(-10px); filter: saturate(2.5); }
-    50% { transform: rotate(7deg) scale(0.84, 1.18) translateY(12px); filter: hue-rotate(-55deg) brightness(1.4); }
+  @keyframes chaos0 {
+    0% { transform: translate(0, 0) rotate(0deg) scale(1); filter: invert(0); }
+    25% { transform: translate(-20px, 14px) rotate(-4deg) scale(1.08); filter: invert(1); }
+    50% { transform: translate(22px, -16px) rotate(5deg) scale(0.94); filter: invert(0); }
+    75% { transform: translate(-15px, -20px) rotate(-3deg) scale(1.14); filter: invert(1); }
+    100% { transform: translate(18px, 12px) rotate(4deg) scale(1); filter: invert(0); }
   }
-  @keyframes warp2 {
-    0% { transform: translate(18px, 14px) rotate(4deg); }
-    25% { transform: translate(-20px, -12px) rotate(-5deg); }
-    50% { transform: translate(12px, -18px) scale(1.12); }
-    75% { transform: translate(-15px, 16px) scale(0.9); }
+
+  #stage.chaos-1 {
+    animation: chaos1 0.15s infinite steps(2);
+    background: #2b0600;
   }
-  @keyframes warp3 {
-    0% { transform: skewY(12deg) scaleX(1.22) translateX(-12px); filter: contrast(2.2); }
-    33% { transform: skewY(-14deg) scaleX(0.82) translateX(15px); filter: invert(0.2); }
-    66% { transform: skewX(18deg) scaleY(1.15); }
+  @keyframes chaos1 {
+    0% { transform: skewX(25deg) skewY(-12deg) scale(1.15); filter: hue-rotate(0deg) contrast(2.6); }
+    50% { transform: skewX(-28deg) skewY(16deg) scale(0.88) translate(16px, -12px); filter: hue-rotate(180deg) contrast(3); }
+    100% { transform: skewX(18deg) skewY(-18deg) scale(1.06) translate(-16px, 12px); filter: hue-rotate(90deg) contrast(2.2); }
   }
-  @keyframes warp4 {
-    0% { transform: perspective(360px) rotateY(22deg) rotateX(-12deg) scale(1.1); }
-    50% { transform: perspective(360px) rotateY(-24deg) rotateX(14deg) scale(0.92); filter: hue-rotate(90deg) contrast(1.7); }
+
+  #stage.chaos-2 {
+    animation: chaos2 0.2s infinite ease-in-out;
+  }
+  @keyframes chaos2 {
+    0% { transform: rotate(0deg) scale(1); filter: blur(0px) brightness(1); }
+    25% { transform: rotate(19deg) scale(1.34); filter: blur(2px) brightness(2.3); }
+    50% { transform: rotate(-22deg) scale(0.74); filter: blur(0px) brightness(0.6); }
+    75% { transform: rotate(15deg) scale(1.26); filter: blur(3px) brightness(2.5); }
+    100% { transform: rotate(0deg) scale(1); filter: blur(0px) brightness(1); }
+  }
+
+  #stage.chaos-3 {
+    animation: chaos3 0.085s infinite linear;
+  }
+  @keyframes chaos3 {
+    0% { transform: translateY(-28px) scaleY(1.48) scaleX(0.74); background: #ff2a00; }
+    33% { transform: translateY(32px) scaleY(0.64) scaleX(1.38); background: #000000; }
+    66% { transform: translateX(-26px) rotate(8deg) scale(1.22); background: #ff9d3b; }
+    100% { transform: translateX(26px) rotate(-8deg) scale(0.9); background: #660800; }
+  }
+
+  #stage.chaos-4 {
+    animation: chaos4 0.18s infinite alternate;
+  }
+  @keyframes chaos4 {
+    0% { transform: perspective(300px) rotateX(38deg) rotateY(-28deg) scale(1.16); filter: saturate(5) drop-shadow(12px 0 0 #ff2a00) drop-shadow(-12px 0 0 #ffaa00); }
+    50% { transform: perspective(300px) rotateX(-42deg) rotateY(32deg) scale(0.92); filter: saturate(5) drop-shadow(-16px 8px 0 #ff2a00) drop-shadow(16px -8px 0 #ffe066); }
+    100% { transform: perspective(300px) rotateX(25deg) rotateY(22deg) scale(1.25); filter: invert(1); }
   }
 </style>
 </head>
 <body>
-<canvas id="matrix-bg"></canvas>
-<div class="stage">
-  <div class="wheel" id="wheel"></div>
+<div id="stage">
+  <canvas id="matrix-rain"></canvas>
+  <div class="scene">
+    <div class="drum" id="drum"></div>
+  </div>
+  <div class="fade-mask"></div>
 </div>
-<div class="vignette"></div>
 
 <script>
 const ITEMS = [
@@ -253,51 +225,343 @@ const ITEMS = [
   "ПИЗДЕЦ"
 ];
 
+// Строго моноширинный матричный шрифт 7x7: каждый символ ровно 7 точек в ширину
+const FONT_7X7 = {
+  "А": ["0011100","0100010","1000001","1111111","1000001","1000001","1000001"],
+  "Б": ["1111111","1000000","1111110","1000001","1000001","1000001","1111110"],
+  "В": ["1111110","1000001","1111110","1000001","1000001","1000001","1111110"],
+  "Г": ["1111111","1000000","1000000","1000000","1000000","1000000","1000000"],
+  "Д": ["0011110","0100010","0100010","0100010","0100010","1111111","1000001"],
+  "Е": ["1111111","1000000","1000000","1111110","1000000","1000000","1111111"],
+  "Ё": ["1010101","0000000","1111111","1000000","1111110","1000000","1111111"],
+  "Ж": ["1001001","0101010","0011100","1111111","0011100","0101010","1001001"],
+  "З": ["0111110","1000001","0000001","0011110","0000001","1000001","0111110"],
+  "И": ["1000001","1000011","1000101","1001001","1010001","1100001","1000001"],
+  "Й": ["0111110","0000000","1000011","1000101","1001001","1010001","1100001"],
+  "К": ["1000011","1000100","1001000","1110000","1001000","1000100","1000011"],
+  "Л": ["0011111","0100001","0100001","0100001","0100001","0100001","1000001"],
+  "М": ["1000001","1100011","1010101","1001001","1000001","1000001","1000001"],
+  "Н": ["1000001","1000001","1000001","1111111","1000001","1000001","1000001"],
+  "О": ["0111110","1000001","1000001","1000001","1000001","1000001","0111110"],
+  "П": ["1111111","1000001","1000001","1000001","1000001","1000001","1000001"],
+  "Р": ["1111110","1000001","1000001","1111110","1000000","1000000","1000000"],
+  "С": ["0111110","1000001","1000000","1000000","1000000","1000001","0111110"],
+  "Т": ["1111111","0001000","0001000","0001000","0001000","0001000","0001000"],
+  "У": ["1000001","1000001","0100001","0011111","0000001","1000001","0111110"],
+  "Ф": ["0001000","0111110","1001001","1001001","0111110","0001000","0001000"],
+  "Х": ["1000001","0100010","0010100","0001000","0010100","0100010","1000001"],
+  "Ц": ["1000010","1000010","1000010","1000010","1000010","1111111","0000001"],
+  "Ч": ["1000001","1000001","1000001","0111111","0000001","0000001","0000001"],
+  "Ш": ["1001001","1001001","1001001","1001001","1001001","1001001","1111111"],
+  "Щ": ["1001001","1001001","1001001","1001001","1001001","1111111","0000001"],
+  "Ъ": ["1100000","0100000","0111110","0100001","0100001","0100001","0111110"],
+  "Ы": ["1000001","1000001","1111001","1000101","1000101","1000101","1111001"],
+  "Ь": ["1000000","1000000","1111110","1000001","1000001","1000001","1111110"],
+  "Э": ["0111110","1000001","0000001","0011111","0000001","1000001","0111110"],
+  "Ю": ["1001110","1010001","1010001","1110001","1010001","1010001","1001110"],
+  "Я": ["0111111","1000001","1000001","0111111","0010001","0100001","1000001"],
+  "0": ["0111110","1000011","1000101","1001001","1010001","1100001","0111110"],
+  "1": ["0001000","0011000","0101000","0001000","0001000","0001000","0111110"],
+  "2": ["0111110","1000001","0000001","0011110","0100000","1000000","1111111"],
+  "8": ["0111110","1000001","1000001","0111110","1000001","1000001","0111110"],
+  "9": ["0111110","1000001","1000001","0111111","0000001","1000001","0111110"],
+  "/": ["0000001","0000010","0000100","0001000","0010000","0100000","1000000"],
+  "-": ["0000000","0000000","0000000","0111110","0000000","0000000","0000000"],
+  "–": ["0000000","0000000","0000000","0111110","0000000","0000000","0000000"],
+  "—": ["0000000","0000000","0000000","1111111","0000000","0000000","0000000"],
+  ",": ["0000000","0000000","0000000","0000000","0001100","0001000","0010000"],
+  "?": ["0111110","1000001","0000001","0001110","0001000","0000000","0001000"],
+  "'": ["0001000","0001000","0000000","0000000","0000000","0000000","0000000"],
+  " ": ["0000000","0000000","0000000","0000000","0000000","0000000","0000000"],
+  "☦": ["0011100","0001000","1111111","0001000","0001000","0011100","0001000"],
+  // Инопланетные глифы 7x7 для редкого сновидческого режима (1 к 20)
+  "👽": ["0111110","1010101","1101011","0111110","0010100","0100010","1011101"],
+  "🛸": ["0011100","0100010","1111111","1010101","0111110","0010100","0100010"],
+  "⚛": ["1001001","0101010","0011100","1101011","0011100","0101010","1001001"],
+  "☄": ["0000111","0001010","0010100","0101000","1110000","1010000","1110000"],
+  "⌬": ["0011100","0100010","1001001","1010101","1001001","0100010","0011100"],
+  "⍙": ["0001000","0010100","0100010","1001001","1111111","0100010","1000001"],
+  "⍦": ["1001001","1001001","0111110","0001000","0111110","0001000","0011100"],
+  "⎊": ["0111110","1001001","1010101","1100011","1010101","1001001","0111110"],
+  "⏣": ["0111110","1000001","1011101","1010101","1011101","1000001","0111110"],
+  "⟁": ["0001000","0010100","0101010","1000001","1011101","1000001","1111111"]
+};
+
+const ALIEN_CHARS = ["👽", "🛸", "⚛", "☄", "⌬", "⍙", "⍦", "⎊", "⏣", "⟁"];
+const START_PHRASES = ["ВРАЩАЙТЕ", "ВЕРТИТЕ", "КРУТИТЕ"];
 const MATRIX_PHRASES = [
-  "ТЮК-ТЮК, НЕО",
   "ЛОЖКИ НЕТ",
-  "СЛЕДУЙ ЗА КРОЛИКОМ",
-  "ПРОСНИСЬ, НЕО",
   "СИНЮЮ ИЛИ КРАСНУЮ?",
-  "ТЫ УВЯЗ В МАТРИЦЕ",
   "МАТРИЦА ИМЕЕТ ТЕБЯ",
-  "ДОБРО ПОЖАЛОВАТЬ В ПУСТЫНЮ РЕАЛЬНОСТИ",
-  "СБОЙ В МАТРИЦЕ",
   "ОНИ УЖЕ ЗДЕСЬ",
   "НЕ ДУМАЙ, ЧТО ТЫ ЗНАЕШЬ — ЗНАЙ, ЧТО ТЫ ЗНАЕШЬ",
   "ВЫХОДА НЕТ",
-  "КРОЛИЧЬЯ НОРА ГЛУБЖЕ",
   "ПЕРЕЗАГРУЗКА СИСТЕМЫ",
   "АГЕНТ СМИТ РЯДОМ"
 ];
 
-const GLYPHS = {
-  'А': ["0011100","0100010","1000001","1000001","1111111","1000001","1000001"],
-  'Б': ["1111110","1000000","1000000","1111100","1000010","1000010","1111100"],
-  'В': ["1111100","1000010","1000010","1111100","1000010","1000010","1111100"],
-  'Г': ["1111111","1000000","1000000","1000000","1000000","1000000","1000000"],
-  'Д': ["0011110","0010010","0010010","0100010","0100010","1111111","1000001"],
-  'Е': ["1111111","1000000","1000000","1111100","1000000","1000000","1111111"],
-  'Ё': ["1010101","0000000","1111111","1000000","1111100","1000000","1111111"],
-  'Ж': ["1001001","1001001","0101010","0011100","0101010","1001001","1001001"],
-  'З': ["0111100","1000010","0000010","0011100","0000010","1000010","0111100"],
-  'И': ["1000001","1000011","1000101","1001001","1010001","1100001","1000001"],
-  'Й': ["0111110","0000000","1000001","1000101","1001001","1010001","1000001"],
-  'К': ["1000010","1000100","1001000","1110000","1001000","1000100","1000010"],
-  'Л': ["0011111","0010001","0010001","0100001","0100001","0100001","1000001"],
-  'М': ["1000001","1100011","1010101","1001001","1000001","1000001","1000001"],
-  'Н': ["1000001","1000001","1000001","1111111","1000001","1000001","1000001"],
-  'О': ["0111110","1000001","1000001","1000001","1000001","1000001","0111110"],
-  'П': ["1111111","1000001","1000001","1000001","1000001","1000001","1000001"],
-  'Р': ["1111100","1000010","1000010","1111100","1000000","1000000","1000000"],
-  'С': ["0111110","1000001","1000000","1000000","1000000","1000001","0111110"],
-  'Т': ["1111111","0001000","0001000","0001000","0001000","0001000","0001000"],
-  'У': ["1000001","1000001","0100010","0011100","0001000","0010000","0100000"],
-  'Ф': ["0011100","0101010","1001001","1001001","0101010","0011100","0001000"],
-  'Х': ["1000001","0100010","0010100","0001000","0010100","0100010","1000001"],
-  'Ц': ["1000010","1000010","1000010","1000010","1000010","1111111","0000001"],
-  'Ч': ["1000001","1000001","1000001","0111111","0000001","0000001","0000001"],
-  'Ш': ["1001001","1001001","1001001","1001001","1001001","1001001","1111111"],
+function alienizeText(text) {
+  const clean = text.replace(/️/g, "");
+  return Array.from(clean).map(ch => {
+    if (ch === " " || ch === "/" || ch === "-" || ch === "–" || ch === "'") return ch;
+    return ALIEN_CHARS[Math.floor(Math.random() * ALIEN_CHARS.length)];
+  }).join("");
+}
+
+// Редкие пасхалки при запуске:
+// 1 к 20 (3/60) — сон пришельцев
+// 1 к 20 (3/60) — эффект Матрицы
+// 1 к 30 (2/60) — «СОСАЛ?» в обычной ламповой теме
+// 1 к 15 (4/60) — «БУДЕШЬ?» в обычной ламповой теме
+const launchRoll = Math.floor(Math.random() * 60);
+const isDreamLaunch = launchRoll < 3;
+const isMatrixLaunch = launchRoll >= 3 && launchRoll < 6;
+let initialLabel = "";
+
+if (isDreamLaunch) {
+  const len = 7 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < len; i++) {
+    initialLabel += ALIEN_CHARS[Math.floor(Math.random() * ALIEN_CHARS.length)];
+  }
+} else if (isMatrixLaunch) {
+  initialLabel = MATRIX_PHRASES[Math.floor(Math.random() * MATRIX_PHRASES.length)];
+} else if (launchRoll >= 6 && launchRoll < 8) {
+  initialLabel = "СОСАЛ?";
+} else if (launchRoll >= 8 && launchRoll < 12) {
+  initialLabel = "БУДЕШЬ?";
+} else {
+  initialLabel = START_PHRASES[Math.floor(Math.random() * START_PHRASES.length)];
+}
+
+// Разбиение строк с ограничением maxLineLen = 11, чтобы все слова оставались крупными
+function splitIntoLines(text, maxLineLen = 11) {
+  const clean = text.replace(/️/g, "").toUpperCase();
+  const chars = Array.from(clean);
+  if (chars.length <= maxLineLen) return [chars];
+
+  const words = clean.split(" ");
+  if (words.length > 1) {
+    const lines = [];
+    let current = [];
+    for (const w of words) {
+      const wChars = Array.from(w);
+      if (current.length === 0) {
+        current = wChars;
+      } else if (current.length + 1 + wChars.length <= maxLineLen) {
+        current = current.concat([" "], wChars);
+      } else {
+        lines.push(current);
+        current = wChars;
+      }
+    }
+    if (current.length > 0) lines.push(current);
+    return lines;
+  }
+
+  // Если нет пробелов, пробуем разбить по слэшу
+  const slashIdx = clean.indexOf("/");
+  if (slashIdx !== -1 && chars.length > maxLineLen) {
+    return [
+      Array.from(clean.slice(0, slashIdx + 1)),
+      Array.from(clean.slice(slashIdx + 1))
+    ];
+  }
+
+  return [chars];
+}
+
+const CHAR_W = 7;
+const CHAR_H = 7;
+const CHAR_GAP = 2;
+const LINE_GAP = 2;
+
+const ALL_LABELS = [initialLabel, ...ITEMS];
+const MAX_COLS = Math.max(...ALL_LABELS.map(label => {
+  const lines = splitIntoLines(label);
+  return Math.max(...lines.map(l => l.length * CHAR_W + Math.max(0, l.length - 1) * CHAR_GAP));
+}));
+
+function getStablePitch() {
+  const w = Math.max(
+    document.documentElement ? document.documentElement.clientWidth : 0,
+    window.innerWidth || 0,
+    300
+  );
+  const avail = Math.max(240, w * 0.78);
+  return Math.min(4.2, avail / MAX_COLS);
+}
+
+let PITCH = getStablePitch();
+let DOT_RADIUS = PITCH * 0.34;
+
+function renderDotMatrixCanvas(text, mode) {
+  const lines = splitIntoLines(text);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  const lineCols = lines.map(l => l.length * CHAR_W + Math.max(0, l.length - 1) * CHAR_GAP);
+  const cols = Math.max(...lineCols, 1);
+  const rows = lines.length * CHAR_H + Math.max(0, lines.length - 1) * LINE_GAP;
+
+  const pad = Math.ceil(PITCH);
+  const cssWidth = cols * PITCH + pad * 2;
+  const cssHeight = rows * PITCH + pad * 2;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(cssWidth * dpr);
+  canvas.height = Math.ceil(cssHeight * dpr);
+  canvas.style.width = `${cssWidth}px`;
+  canvas.style.height = `${cssHeight}px`;
+
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+
+  let mainColor = "#ffc66d";
+  let coreColor = "#fffbe6";
+  let dimColor = "rgba(90, 42, 0, 0.22)";
+
+  if (mode === "danger") {
+    mainColor = "#ff4d33";
+    coreColor = "#ffe6de";
+    dimColor = "rgba(90, 10, 0, 0.22)";
+  } else if (mode === "dream") {
+    mainColor = "#a685ff";
+    coreColor = "#e0fbff";
+    dimColor = "rgba(45, 18, 95, 0.26)";
+  } else if (mode === "matrix") {
+    mainColor = "#28ff78";
+    coreColor = "#e6fff0";
+    dimColor = "rgba(10, 75, 30, 0.26)";
+  }
+
+  lines.forEach((line, lIdx) => {
+    const startCol = Math.floor((cols - lineCols[lIdx]) / 2);
+    const startRow = lIdx * (CHAR_H + LINE_GAP);
+
+    line.forEach((ch, idx) => {
+      const glyph = FONT_7X7[ch] || FONT_7X7[" "];
+      const cursorCol = startCol + idx * (CHAR_W + CHAR_GAP);
+
+      for (let r = 0; r < CHAR_H; r++) {
+        for (let c = 0; c < CHAR_W; c++) {
+          const cx = pad + (cursorCol + c) * PITCH + PITCH / 2;
+          const cy = pad + (startRow + r) * PITCH + PITCH / 2;
+          const on = glyph[r][c] === "1";
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, DOT_RADIUS, 0, Math.PI * 2);
+          ctx.fillStyle = on ? mainColor : dimColor;
+          ctx.fill();
+
+          if (on) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, DOT_RADIUS * 0.62, 0, Math.PI * 2);
+            ctx.fillStyle = coreColor;
+            ctx.fill();
+          }
+        }
+      }
+    });
+  });
+
+  return canvas;
+}
+
+const COUNT = ITEMS.length;
+const STEP = 360 / COUNT;
+const RADIUS = 136;
+
+const stage = document.getElementById("stage");
+const drum = document.getElementById("drum");
+const faces = [];
+
+// В сновидческом инопланетном режиме все варианты зашифрованы в инопланетные глифы и сине-фиолетовую гамму
+const encodedItems = isDreamLaunch ? ITEMS.map(item => alienizeText(item)) : [...ITEMS];
+const decodedSet = new Set();
+
+let matrixRaf = null;
+function startMatrixRain() {
+  const canvas = document.getElementById("matrix-rain");
+  const ctx = canvas.getContext("2d");
+  const glyphs = "01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン";
+  const fontSize = 15;
+  let cols = 0;
+  let drops = [];
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    cols = Math.floor(canvas.width / fontSize);
+    drops = Array.from({ length: cols }, () => Math.floor(Math.random() * -40));
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  ctx.font = `bold ${fontSize}px monospace`;
+  let lastDraw = 0;
+
+  function draw(now) {
+    if (!stage.classList.contains("matrix-mode")) {
+      matrixRaf = null;
+      return;
+    }
+    if (now - lastDraw > 45) {
+      lastDraw = now;
+      ctx.fillStyle = "rgba(0, 0, 0, 0.08)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = 0; i < drops.length; i++) {
+        const ch = glyphs[Math.floor(Math.random() * glyphs.length)];
+        const x = i * fontSize;
+        const y = drops[i] * fontSize;
+
+        ctx.fillStyle = Math.random() > 0.85 ? "#c8ffd8" : "#18d962";
+        ctx.fillText(ch, x, y);
+
+        if (y > canvas.height && Math.random() > 0.975) {
+          drops[i] = 0;
+        }
+        drops[i]++;
+      }
+    }
+    matrixRaf = requestAnimationFrame(draw);
+  }
+  matrixRaf = requestAnimationFrame(draw);
+}
+
+if (isDreamLaunch) {
+  stage.classList.add("dream-mode");
+} else if (isMatrixLaunch) {
+  stage.classList.add("matrix-mode");
+  startMatrixRain();
+}
+
+for (let i = 0; i < COUNT; i++) {
+  const el = document.createElement("div");
+  if (i === 0) {
+    if (isDreamLaunch) {
+      el.className = "face initial-glow dream";
+      el.appendChild(renderDotMatrixCanvas(initialLabel, "dream"));
+    } else if (isMatrixLaunch) {
+      el.className = "face initial-glow matrix";
+      el.appendChild(renderDotMatrixCanvas(initialLabel, "matrix"));
+    } else {
+      el.className = "face initial-glow";
+      el.appendChild(renderDotMatrixCanvas(initialLabel, "normal"));
+    }
+    el.style.opacity = "1";
+  } else {
+    const isDanger = ITEMS[i] === "ПИЗДЕЦ";
+    if (isDreamLaunch) {
+      el.className = isDanger ? "face danger" : "face dream";
+      el.appendChild(renderDotMatrixCanvas(encodedItems[i], isDanger ? "danger" : "dream"));
+    } else {
+      el.className = isDanger ? "face danger" : "face";
+      el.appendChild(renderDotMatrixCanvas(ITEMS[i], isDanger ? "danger" : "normal"));
+    }
+    el.style.opacity = "0";
+  }
+  el.style.transform = `rotateX(${-i * STEP}deg) translateZ(${RADIUS}px)`;
+  drum.appe"1001001","1001001","1111111"],
   'Щ': ["1001001","1001001","1001001","1001001","1001001","1111111","0000001"],
   'Ъ': ["1100000","0100000","0100000","0111100","0100010","0100010","0111100"],
   'Ы': ["1000001","1000001","1000001","1111001","1000101","1000101","1111001"],
