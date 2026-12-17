@@ -561,263 +561,109 @@ for (let i = 0; i < COUNT; i++) {
     el.style.opacity = "0";
   }
   el.style.transform = `rotateX(${-i * STEP}deg) translateZ(${RADIUS}px)`;
-  drum.appe"1001001","1001001","1111111"],
-  'Щ': ["1001001","1001001","1001001","1001001","1001001","1111111","0000001"],
-  'Ъ': ["1100000","0100000","0100000","0111100","0100010","0100010","0111100"],
-  'Ы': ["1000001","1000001","1000001","1111001","1000101","1000101","1111001"],
-  'Ь': ["1000000","1000000","1000000","1111100","1000010","1000010","1111100"],
-  'Э': ["0111100","1000010","0000010","0011110","0000010","1000010","0111100"],
-  'Ю': ["1001110","1010001","1010001","1110001","1010001","1010001","1001110"],
-  'Я': ["0111111","1000001","1000001","0111111","0010001","0100001","1000001"],
-  '0': ["0111110","1000011","1000101","1001001","1010001","1100001","0111110"],
-  '2': ["0111100","1000010","0000010","0011100","0100000","1000000","1111110"],
-  '8': ["0111100","1000010","1000010","0111100","1000010","1000010","0111100"],
-  '9': ["0111100","1000010","1000010","0111110","0000010","1000010","0111100"],
-  '/': ["0000001","0000010","0000100","0001000","0010000","0100000","1000000"],
-  '-': ["0000000","0000000","0000000","0111110","0000000","0000000","0000000"],
-  '–': ["0000000","0000000","0000000","0111110","0000000","0000000","0000000"],
-  '—': ["0000000","0000000","0000000","1111111","0000000","0000000","0000000"],
-  "'": ["0001000","0001000","0001000","0000000","0000000","0000000","0000000"],
-  ',': ["0000000","0000000","0000000","0000000","0001000","0001000","0010000"],
-  '?': ["0111100","1000010","0000010","0001100","0001000","0000000","0001000"],
-  '☦': ["0011100","0001000","1111111","0001000","0001000","0011110","0001000"],
-  ' ': ["0000000","0000000","0000000","0000000","0000000","0000000","0000000"],
-  '👽0': ["0011100","0100010","1010101","1001001","0100010","0010100","0100010"],
-  '👽1': ["1000001","0111110","0001000","0111110","0001000","0111110","1000001"],
-  '👽2': ["0001000","0010100","0100010","1001001","0100010","0010100","0001000"],
-  '👽3': ["1110111","1000001","0011100","0010100","0011100","1000001","1110111"],
-  '👽4': ["0101010","1010101","0001000","1110111","0001000","1010101","0101010"],
-  '👽5': ["0011100","0101010","1001001","1111111","0001000","0010100","0100010"],
-  '👽6': ["1100011","0011100","0100010","0101010","0100010","0011100","1100011"],
-  '👽7': ["0001000","0111110","1001001","0001000","1001001","0111110","0001000"]
-};
-
-const PALETTES = {
-  warm: {
-    core: '#fff7d6',
-    mid: 'rgba(255, 175, 45, 0.96)',
-    glow: 'rgba(255, 120, 10, 0.42)',
-    off: 'rgba(255, 140, 20, 0.08)'
-  },
-  crit: {
-    core: '#ffe0e0',
-    mid: 'rgba(255, 48, 36, 0.98)',
-    glow: 'rgba(255, 20, 10, 0.5)',
-    off: 'rgba(255, 40, 20, 0.09)'
-  },
-  dream: {
-    core: '#e8f7ff',
-    mid: 'rgba(130, 165, 255, 0.96)',
-    glow: 'rgba(115, 75, 255, 0.48)',
-    off: 'rgba(120, 140, 255, 0.09)'
-  },
-  matrix: {
-    core: '#e6ffea',
-    mid: 'rgba(35, 245, 95, 0.98)',
-    glow: 'rgba(0, 210, 65, 0.48)',
-    off: 'rgba(0, 220, 70, 0.09)'
-  }
-};
-
-const roll = Math.random();
-let startMode = 'normal';
-let startLabel = 'ВРАЩАЙТЕ';
-let isAlienMode = false;
-
-if (roll < 0.05) {
-  startMode = 'dream';
-  isAlienMode = true;
-  const len = 6 + Math.floor(Math.random() * 3);
-  startLabel = Array.from({ length: len }, () => '👽' + Math.floor(Math.random() * 8)).join('');
-} else if (roll < 0.10) {
-  startMode = 'matrix';
-  startLabel = MATRIX_PHRASES[Math.floor(Math.random() * MATRIX_PHRASES.length)];
-} else {
-  const normalPool = ['ВРАЩАЙТЕ', 'ВЕРТИТЕ', 'КРУТИТЕ'];
-  const r2 = Math.random();
-  if (r2 < 1 / 30) {
-    startLabel = 'СОСАЛ?';
-  } else if (r2 < 1 / 30 + 1 / 15) {
-    startLabel = 'БУДЕШЬ?';
-  } else {
-    startLabel = normalPool[Math.floor(Math.random() * normalPool.length)];
-  }
+  drum.appendChild(el);
+  faces.push(el);
 }
 
-const matrixCanvas = document.getElementById('matrix-bg');
-let matrixAnimId = null;
+let currentAngle = 0;
+let spinning = false;
+let revealed = false;
+let initialReplaced = false;
 
-function startMatrixRain() {
-  matrixCanvas.classList.add('active');
-  const mctx = matrixCanvas.getContext('2d');
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  let w = window.innerWidth;
-  let h = window.innerHeight;
-  matrixCanvas.width = w * dpr;
-  matrixCanvas.height = h * dpr;
-  mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+// Пересчёт канвасов при стабилизации геометрии экрана после загрузки или повороте
+function rebuildCanvasesIfNeeded() {
+  const nextPitch = getStablePitch();
+  if (Math.abs(nextPitch - PITCH) < 0.05) return;
+  PITCH = nextPitch;
+  DOT_RADIUS = PITCH * 0.34;
 
-  const fontSize = 15;
-  const cols = Math.floor(w / fontSize);
-  const drops = Array.from({ length: cols }, () => Math.random() * -40);
-  const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$+-*/=%#&';
-  let lastTime = 0;
-
-  function drawRain(ts) {
-    if (!matrixCanvas.classList.contains('active')) return;
-    if (ts - lastTime > 48) {
-      lastTime = ts;
-      mctx.fillStyle = 'rgba(0, 0, 0, 0.09)';
-      mctx.fillRect(0, 0, w, h);
-      mctx.font = fontSize + 'px monospace';
-      for (let i = 0; i < drops.length; i++) {
-        const ch = chars[Math.floor(Math.random() * chars.length)];
-        const x = i * fontSize;
-        const y = drops[i] * fontSize;
-        mctx.fillStyle = Math.random() > 0.85 ? '#b8ffc9' : 'rgba(20, 215, 75, 0.72)';
-        mctx.fillText(ch, x, y);
-        if (y > h && Math.random() > 0.975) drops[i] = 0;
-        drops[i]++;
-      }
-    }
-    matrixAnimId = requestAnimationFrame(drawRain);
-  }
-  matrixAnimId = requestAnimationFrame(drawRain);
-}
-
-function stopMatrixRain() {
-  matrixCanvas.classList.remove('active');
-  if (matrixAnimId) cancelAnimationFrame(matrixAnimId);
-}
-
-if (startMode === 'matrix') {
-  startMatrixRain();
-}
-
-function tokenize(str) {
-  const clean = str.replace(/️/g, '');
-  const tokens = [];
-  for (let i = 0; i < clean.length; i++) {
-    if (clean[i] === '👽' && i + 1 < clean.length) {
-      tokens.push('👽' + clean[i + 1]);
-      i++;
+  for (let i = 0; i < COUNT; i++) {
+    const el = faces[i];
+    el.innerHTML = "";
+    if (i === 0 && !initialReplaced) {
+      const m = isDreamLaunch ? "dream" : (isMatrixLaunch ? "matrix" : "normal");
+      el.appendChild(renderDotMatrixCanvas(initialLabel, m));
     } else {
-      tokens.push(clean[i]);
-    }
-  }
-  return tokens;
-}
-
-function splitLines(text) {
-  const MAX_LINE_TOKENS = 11;
-  const rawTokens = tokenize(text);
-  if (rawTokens.length <= MAX_LINE_TOKENS) return [rawTokens];
-
-  const slashIdx = rawTokens.indexOf('/');
-  if (slashIdx > 0 && slashIdx < rawTokens.length - 1) {
-    const left = rawTokens.slice(0, slashIdx + 1);
-    const rightRaw = rawTokens.slice(slashIdx + 1);
-    const right = rightRaw[0] === ' ' ? rightRaw.slice(1) : rightRaw;
-    if (left.length <= MAX_LINE_TOKENS && right.length <= MAX_LINE_TOKENS) {
-      return [left, right];
-    }
-  }
-
-  const words = text.replace(/️/g, '').split(' ');
-  const lines = [];
-  let current = [];
-
-  for (const w of words) {
-    const wTokens = tokenize(w);
-    if (current.length === 0) {
-      if (wTokens.length <= MAX_LINE_TOKENS) {
-        current = wTokens;
+      const isDanger = ITEMS[i] === "ПИЗДЕЦ";
+      if (isDreamLaunch) {
+        const textToDraw = decodedSet.has(i) ? ITEMS[i] : encodedItems[i];
+        el.appendChild(renderDotMatrixCanvas(textToDraw, isDanger ? "danger" : "dream"));
       } else {
-        for (let i = 0; i < wTokens.length; i += MAX_LINE_TOKENS) {
-          lines.push(wTokens.slice(i, i + MAX_LINE_TOKENS));
-        }
-      }
-    } else if (current.length + 1 + wTokens.length <= MAX_LINE_TOKENS) {
-      current.push(' ', ...wTokens);
-    } else {
-      lines.push(current);
-      if (wTokens.length <= MAX_LINE_TOKENS) {
-        current = wTokens;
-      } else {
-        for (let i = 0; i < wTokens.length; i += MAX_LINE_TOKENS) {
-          lines.push(wTokens.slice(i, i + MAX_LINE_TOKENS));
-        }
-        current = [];
+        el.appendChild(renderDotMatrixCanvas(ITEMS[i], isDanger ? "danger" : "normal"));
       }
     }
   }
-  if (current.length > 0) lines.push(current);
-  return lines;
 }
 
-function cipherLines(lines) {
-  return lines.map(line =>
-    line.map(tok => tok === ' ' ? ' ' : '👽' + Math.floor(Math.random() * 8))
-  );
-}
+window.addEventListener("resize", rebuildCanvasesIfNeeded);
+window.addEventListener("load", rebuildCanvasesIfNeeded);
+setTimeout(rebuildCanvasesIfNeeded, 180);
 
 const FART_URLS = [
-  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@master/Sounds/fart1.mp3",
-  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@master/Sounds/fart2.mp3",
-  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@master/Sounds/fart3.mp3",
-  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@master/Sounds/fart4.mp3",
-  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@master/Sounds/fart5.mp3",
-  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@master/Sounds/fart6.mp3",
-  "https://archive.org/download/fart-with-reverb/fart-with-reverb.mp3"
+  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@main/Public%20domain/fart%20long.mp3",
+  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@main/Public%20domain/fart%20powerful.mp3",
+  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@main/Public%20domain/fart%20short.mp3",
+  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@main/Public%20domain/fart%20wet.mp3",
+  "https://archive.org/download/fart-with-reverb/dry-fart.mp3",
+  "https://archive.org/download/fart-with-reverb/fart-meme-sound.mp3",
+  "https://archive.org/download/fart-with-reverb/wet-fart_1.mp3"
 ];
 
 const SCREAM_URLS = [
-  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@master/Sounds/scream1.mp3",
-  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@master/Sounds/scream2.mp3"
+  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@main/Public%20domain/scream%20pain%20man%202.mp3",
+  "https://cdn.jsdelivr.net/gh/jonjonsson/SoundMonster@main/Public%20domain/scream%20pain%20man%203.mp3"
 ];
 
-const fartAudios = FART_URLS.map(url => {
+const fartPool = FART_URLS.map(url => {
   const a = new Audio(url);
   a.preload = "auto";
-  a.crossOrigin = "anonymous";
   return a;
 });
 
-const screamAudios = SCREAM_URLS.map(url => {
+const screamPool = SCREAM_URLS.map(url => {
   const a = new Audio(url);
   a.preload = "auto";
-  a.crossOrigin = "anonymous";
   return a;
 });
 
 let audioCtx = null;
+let audioPrimed = false;
 
 function ensureAudio() {
   if (!audioCtx) {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
   }
-  if (audioCtx.state === 'suspended') {
+  if (audioCtx.state === "suspended") {
     audioCtx.resume();
+  }
+  if (!audioPrimed) {
+    audioPrimed = true;
+    [...fartPool, ...screamPool].forEach(a => {
+      try {
+        a.load();
+      } catch (e) {}
+    });
   }
 }
 
-function playTick() {
-  ensureAudio();
+function playCrispTick() {
+  if (!audioCtx) return;
   const now = audioCtx.currentTime;
 
   const osc1 = audioCtx.createOscillator();
   const osc2 = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
 
-  osc1.type = 'triangle';
+  osc1.type = "triangle";
   osc1.frequency.setValueAtTime(1650, now);
-  osc1.frequency.exponentialRampToValueAtTime(520, now + 0.026);
+  osc1.frequency.exponentialRampToValueAtTime(520, now + 0.024);
 
-  osc2.type = 'sine';
+  osc2.type = "sine";
   osc2.frequency.setValueAtTime(3400, now);
-  osc2.frequency.exponentialRampToValueAtTime(980, now + 0.02);
+  osc2.frequency.exponentialRampToValueAtTime(1200, now + 0.014);
 
-  gain.gain.setValueAtTime(0.18, now);
+  gain.gain.setValueAtTime(0.16, now);
   gain.gain.exponentialRampToValueAtTime(0.001, now + 0.026);
 
   osc1.connect(gain);
@@ -830,225 +676,110 @@ function playTick() {
   osc2.stop(now + 0.028);
 }
 
-let lastFartIdx = -1;
 function playRealFart() {
-  let idx;
-  do {
-    idx = Math.floor(Math.random() * fartAudios.length);
-  } while (idx === lastFartIdx && fartAudios.length > 1);
-  lastFartIdx = idx;
-
-  const audio = fartAudios[idx];
-  audio.currentTime = 0;
-  audio.volume = 1.0;
-  audio.play().catch(() => {});
+  const idx = Math.floor(Math.random() * fartPool.length);
+  const clip = fartPool[idx];
+  clip.currentTime = 0;
+  clip.volume = 1.0;
+  clip.play().catch(() => {
+    const fallback = new Audio(FART_URLS[idx]);
+    fallback.play().catch(() => {});
+  });
 }
 
 function playRealScream() {
-  const idx = Math.floor(Math.random() * screamAudios.length);
-  const audio = screamAudios[idx];
-  audio.currentTime = 0;
-  audio.volume = 1.0;
-  audio.play().catch(() => {});
+  const idx = Math.floor(Math.random() * screamPool.length);
+  const clip = screamPool[idx];
+  clip.currentTime = 0;
+  clip.volume = 1.0;
+  clip.play().catch(() => {
+    const fallback = new Audio(SCREAM_URLS[idx]);
+    fallback.play().catch(() => {});
+  });
 }
 
-const wheel = document.getElementById('wheel');
-const COUNT = ITEMS.length;
-const STEP = 360 / COUNT;
-const RADIUS = 250;
-
-let PITCH = 3.0;
-let DOT_R = 1.05;
-let CHAR_STEP = 8;
-let LINE_STEP = 10;
-
-function recalcMetrics() {
-  const w = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0, 320);
-  const availWidth = w - 24;
-  PITCH = Math.max(2.1, Math.min(4.2, availWidth / 128));
-  DOT_R = PITCH * 0.35;
+function triggerChaos() {
+  const mode = Math.floor(Math.random() * 5);
+  stage.className = isDreamLaunch ? `dream-mode chaos-${mode}` : `chaos-${mode}`;
+  playRealScream();
+  setTimeout(() => {
+    stage.className = isDreamLaunch ? "dream-mode" : "";
+  }, 2200);
 }
 
-recalcMetrics();
+function decodeAlienFace(idx) {
+  if (!isDreamLaunch || decodedSet.has(idx)) return;
+  decodedSet.add(idx);
+  const isDanger = ITEMS[idx] === "ПИЗДЕЦ";
+  const targetText = ITEMS[idx];
+  const encodedText = encodedItems[idx];
+  const mode = isDanger ? "danger" : "dream";
 
-function renderLedCanvas(canvas, lines, mode) {
-  const pal = PALETTES[mode] || PALETTES.warm;
-  const maxCols = Math.max(...lines.map(l => l.length * CHAR_STEP - 1));
-  const totalRows = lines.length * LINE_STEP - 3;
+  const srcChars = Array.from(encodedText.replace(/️/g, ""));
+  const dstChars = Array.from(targetText.replace(/️/g, ""));
+  let step = 0;
+  const maxSteps = dstChars.length + 4;
 
-  const pad = PITCH * 2.2;
-  const width = Math.ceil(maxCols * PITCH + pad * 2);
-  const height = Math.ceil(totalRows * PITCH + pad * 2);
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-  canvas.width = width * dpr;
-  canvas.height = height * dpr;
-  canvas.style.width = width + 'px';
-  canvas.style.height = height + 'px';
-
-  const ctx = canvas.getContext('2d');
-  ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, width, height);
-
-  lines.forEach((tokens, lineIdx) => {
-    const lineCols = tokens.length * CHAR_STEP - 1;
-    const offsetX = pad + ((maxCols - lineCols) * PITCH) / 2 + PITCH / 2;
-    const offsetY = pad + lineIdx * LINE_STEP * PITCH + PITCH / 2;
-
-    tokens.forEach((tok, charIdx) => {
-      const glyph = GLYPHS[tok] || GLYPHS[' '];
-      const baseX = offsetX + charIdx * CHAR_STEP * PITCH;
-
-      for (let r = 0; r < 7; r++) {
-        for (let c = 0; c < 7; c++) {
-          const x = baseX + c * PITCH;
-          const y = offsetY + r * PITCH;
-          const on = glyph[r][c] === '1';
-
-          if (on) {
-            const grad = ctx.createRadialGradient(x, y, DOT_R * 0.2, x, y, DOT_R * 2.5);
-            grad.addColorStop(0, pal.core);
-            grad.addColorStop(0.45, pal.mid);
-            grad.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.fillStyle = grad;
-            ctx.beginPath();
-            ctx.arc(x, y, DOT_R * 2.5, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = pal.core;
-            ctx.beginPath();
-            ctx.arc(x, y, DOT_R, 0, Math.PI * 2);
-            ctx.fill();
-          } else {
-            ctx.fillStyle = pal.off;
-            ctx.beginPath();
-            ctx.arc(x, y, DOT_R * 0.82, 0, Math.PI * 2);
-            ctx.fill();
-          }
+  const timer = setInterval(() => {
+    step++;
+    const resolvedCount = Math.min(dstChars.length, Math.floor((step / maxSteps) * dstChars.length));
+    let mixed = "";
+    for (let k = 0; k < dstChars.length; k++) {
+      if (k < resolvedCount) {
+        mixed += dstChars[k];
+      } else {
+        const ch = dstChars[k];
+        if (ch === " " || ch === "/" || ch === "-" || ch === "–" || ch === "'") {
+          mixed += ch;
+        } else {
+          mixed += ALIEN_CHARS[Math.floor(Math.random() * ALIEN_CHARS.length)];
         }
       }
-    });
-  });
-}
-
-const faces = ITEMS.map((text, i) => {
-  const el = document.createElement('div');
-  el.className = 'face' + (i !== 0 ? ' hidden-init' : ' pulse');
-  const canvas = document.createElement('canvas');
-  el.appendChild(canvas);
-  el.style.transform = `translate(-50%, -50%) rotateX(${-i * STEP}deg) translateZ(${RADIUS}px)`;
-  wheel.appendChild(el);
-  return { el, canvas, index: i, realLines: splitLines(text), alienLines: cipherLines(splitLines(text)) };
-});
-
-function drawAllFaces(initial) {
-  recalcMetrics();
-  faces.forEach((f, i) => {
-    const isCrit = f.index === COUNT - 1;
-    if (initial && i === 0) {
-      renderLedCanvas(f.canvas, splitLines(startLabel), startMode);
-    } else if (isAlienMode) {
-      renderLedCanvas(f.canvas, f.alienLines, isCrit ? 'crit' : 'dream');
-    } else {
-      renderLedCanvas(f.canvas, f.realLines, isCrit ? 'crit' : 'warm');
     }
-  });
+    faces[idx].innerHTML = "";
+    faces[idx].appendChild(renderDotMatrixCanvas(mixed, mode));
+    if (step >= maxSteps) {
+      clearInterval(timer);
+      faces[idx].innerHTML = "";
+      faces[idx].appendChild(renderDotMatrixCanvas(targetText, mode));
+    }
+  }, 45);
 }
 
-drawAllFaces(true);
-
-let started = false;
-let spinning = false;
-let currentAngle = 0;
-let replacedStart = false;
-let decodeTimers = [];
-
-function clearDecodeTimers() {
-  decodeTimers.forEach(id => clearTimeout(id));
-  decodeTimers = [];
-}
-
-function reencryptAllFaces() {
-  clearDecodeTimers();
-  faces.forEach(f => {
-    f.alienLines = cipherLines(f.realLines);
-    const isCrit = f.index === COUNT - 1;
-    renderLedCanvas(f.canvas, f.alienLines, isCrit ? 'crit' : 'dream');
-  });
-}
-
-function decodeFaceGradually(face) {
-  clearDecodeTimers();
-  const isCrit = face.index === COUNT - 1;
-  const mode = isCrit ? 'crit' : 'dream';
-  const current = face.alienLines.map(row => [...row]);
-  const coords = [];
-
-  face.realLines.forEach((row, r) => {
-    row.forEach((tok, c) => {
-      if (tok !== ' ') coords.push([r, c]);
-    });
-  });
-
-  for (let i = coords.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [coords[i], coords[j]] = [coords[j], coords[i]];
+function updateFacesVisual(angle) {
+  if (!revealed) return;
+  for (let i = 0; i < COUNT; i++) {
+    const faceAngle = ((angle - i * STEP) % 360 + 360) % 360;
+    const norm = faceAngle > 180 ? faceAngle - 360 : faceAngle;
+    const absNorm = Math.abs(norm);
+    const opacity = absNorm > 68 ? 0 : Math.pow(Math.cos((absNorm / 70) * (Math.PI / 2)), 1.9);
+    faces[i].style.opacity = opacity.toFixed(3);
   }
-
-  coords.forEach(([r, c], stepIdx) => {
-    const id = setTimeout(() => {
-      current[r][c] = face.realLines[r][c];
-      renderLedCanvas(face.canvas, current, mode);
-    }, stepIdx * 42);
-    decodeTimers.push(id);
-  });
-}
-
-let resizeTimer = null;
-window.addEventListener('resize', () => {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => {
-    drawAllFaces(!started);
-  }, 120);
-});
-
-setTimeout(() => {
-  if (!started) drawAllFaces(true);
-}, 250);
-
-function clearWarp() {
-  document.body.className = '';
-}
-
-function triggerCrit(face) {
-  const mode = Math.floor(Math.random() * 5);
-  document.body.className = 'warp-' + mode;
-  if (isAlienMode && face) {
-    decodeFaceGradually(face);
-  }
-  playRealScream();
-  setTimeout(clearWarp, 2600);
 }
 
 function spin() {
   if (spinning) return;
+  ensureAudio();
+  stage.className = isDreamLaunch ? "dream-mode" : "";
   spinning = true;
-  clearWarp();
+  revealed = true;
 
-  if (!started) {
-    started = true;
-    if (startMode === 'matrix') stopMatrixRain();
-    faces[0].el.classList.remove('pulse');
-    faces.forEach(f => f.el.classList.remove('hidden-init'));
-  } else if (isAlienMode) {
-    reencryptAllFaces();
+  // В сновидческом режиме при новом вращении заново шифруем невыпавшие грани
+  if (isDreamLaunch) {
+    for (let i = 0; i < COUNT; i++) {
+      if (i === 0 && !initialReplaced) continue;
+      if (decodedSet.has(i)) {
+        decodedSet.delete(i);
+        encodedItems[i] = alienizeText(ITEMS[i]);
+        const isDanger = ITEMS[i] === "ПИЗДЕЦ";
+        faces[i].innerHTML = "";
+        faces[i].appendChild(renderDotMatrixCanvas(encodedItems[i], isDanger ? "danger" : "dream"));
+      }
+    }
   }
 
-  fartAudios.forEach(a => { a.pause(); a.currentTime = 0; });
-  screamAudios.forEach(a => { a.pause(); a.currentTime = 0; });
-
   const targetIndex = Math.floor(Math.random() * COUNT);
-  const extraTurns = 6 + Math.floor(Math.random() * 4);
+  const extraTurns = 4 + Math.floor(Math.random() * 3);
   const currentMod = ((currentAngle % 360) + 360) % 360;
   const targetMod = targetIndex * STEP;
   let delta = targetMod - currentMod;
@@ -1056,57 +787,63 @@ function spin() {
 
   const startAngle = currentAngle;
   const endAngle = startAngle + extraTurns * 360 + delta;
-  const duration = 3900 + Math.random() * 700;
+  const duration = 2700 + Math.random() * 550;
   const startTime = performance.now();
+
   let lastStepCount = Math.floor(startAngle / STEP);
 
-  function frame(now) {
-    const t = Math.min(1, (now - startTime) / duration);
+  function animate(now) {
+    const elapsed = now - startTime;
+    const t = Math.min(1, elapsed / duration);
     const ease = 1 - Math.pow(1 - t, 3.6);
     currentAngle = startAngle + (endAngle - startAngle) * ease;
 
-    wheel.style.transform = `rotateX(${currentAngle}deg)`;
+    drum.style.transform = `rotateX(${currentAngle}deg)`;
+    updateFacesVisual(currentAngle);
 
-    if (!replacedStart && currentAngle - startAngle > 105) {
-      replacedStart = true;
-      if (isAlienMode) {
-        renderLedCanvas(faces[0].canvas, faces[0].alienLines, 'dream');
+    if (!initialReplaced && (currentAngle - startAngle) > 75) {
+      initialReplaced = true;
+      if (isDreamLaunch) {
+        faces[0].className = "face dream";
+        faces[0].innerHTML = "";
+        faces[0].appendChild(renderDotMatrixCanvas(encodedItems[0], "dream"));
       } else {
-        renderLedCanvas(faces[0].canvas, faces[0].realLines, 'warm');
+        faces[0].className = "face";
+        faces[0].innerHTML = "";
+        faces[0].appendChild(renderDotMatrixCanvas(ITEMS[0], "normal"));
       }
     }
 
-    const stepCount = Math.floor(currentAngle / STEP);
-    if (stepCount !== lastStepCount) {
-      lastStepCount = stepCount;
-      playTick();
+    const stepNow = Math.floor(currentAngle / STEP);
+    if (stepNow !== lastStepCount) {
+      playCrispTick();
+      lastStepCount = stepNow;
     }
 
     if (t < 1) {
-      requestAnimationFrame(frame);
+      requestAnimationFrame(animate);
     } else {
       currentAngle = endAngle;
-      wheel.style.transform = `rotateX(${currentAngle}deg)`;
+      drum.style.transform = `rotateX(${currentAngle}deg)`;
+      updateFacesVisual(currentAngle);
       spinning = false;
 
-      if (targetIndex === COUNT - 1) {
-        triggerCrit(faces[targetIndex]);
+      if (isDreamLaunch) {
+        decodeAlienFace(targetIndex);
+      }
+
+      if (ITEMS[targetIndex] === "ПИЗДЕЦ") {
+        triggerChaos();
       } else {
-        if (isAlienMode) {
-          decodeFaceGradually(faces[targetIndex]);
-        }
         playRealFart();
       }
     }
   }
 
-  requestAnimationFrame(frame);
+  requestAnimationFrame(animate);
 }
 
-document.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  spin();
-}, { passive: false });
+stage.addEventListener("pointerdown", spin);
 </script>
 </body>
 </html>
