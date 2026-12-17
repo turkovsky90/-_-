@@ -593,15 +593,15 @@ const COUNT = ITEMS.length;
 const STEP = 360 / COUNT;
 const RADIUS = 250;
 
-let PITCH = 4.2;
-let DOT_R = 1.5;
+let PITCH = 3.0;
+let DOT_R = 1.05;
 let CHAR_STEP = 8;
 let LINE_STEP = 10;
 
 function recalcMetrics() {
   const w = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0, 320);
-  const availWidth = w - 32;
-  PITCH = Math.max(2.6, Math.min(4.8, availWidth / 87));
+  const availWidth = w - 24;
+  PITCH = Math.max(2.1, Math.min(4.2, availWidth / 128));
   DOT_R = PITCH * 0.35;
 }
 
